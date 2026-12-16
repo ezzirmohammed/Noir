@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Noir - Tasks, Calendar and Notes</title>
+  <meta name="claude:search"
+    content="A black-and-white to-do list with a calendar of completed tasks and linked notes. Add tasks to any day, look back at what you finished, keep simple connected notes, and time your work with a focus timer of 25 minutes to 5 hours.">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000;
+      --fg: #fff;
+      --mute: #9a9a9a;
+      --line: #2b2b2b;
+      color-scheme: dark;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px)
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font: 20px/1.45 "Instrument Serif", Georgia, serif;
+      display: flex
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+      color: var(--fg);
+      background: none;
+      border: 1px solid var(--line);
+      padding: 6px 12px;
+      border-radius: 2px
+    }
+
+    button {
+      cursor: pointer
+    }
+
+    button:hover {
+      border-color: var(--fg)
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--fg);
+      outline-offset: 2px
+    }
+
+    nav {
+      width: 190px;
+      border-right: 1px solid var(--line);
+      padding: 24px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: none
+    }
+
+    nav b {
+      font-size: 44px;
+      font-weight: 400;
+      font-style: italic;
+      margin: 0 8px 20px
+    }
+
+    nav button {
+      border: 0;
+      text-align: left;
+      font-size: 23px
+    }
+
+    nav button.on,
+    .on {
+      background: var(--fg);
+      color: var(--bg)
+    }
+
+    main {
+      flex: 1;
+      overflow: auto;
+      padding: 32px clamp(16px, 4vw, 56px);
+      min-width: 0
+    }
+
+    h1 {
+      font-size: clamp(40px, 6vw, 68px);
+      font-weight: 400;
+      line-height: 1;
+      margin: 0 0 24px
+    }
+
+    h2 {
+      font-size: 28px;
+      font-weight: 400;
+      margin: 32px 0 8px;
+      border-bottom: 1px solid var(--line)
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap
+    }
+
+    .grow {
+      flex: 1;
+      min-width: 0
+    }
+
+    .task {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line)
+    }
+
+    .task input[type=checkbox] {
+      width: 20px;
+      height: 20px;
+      accent-color: #fff;
+      flex: none
+    }
+
+    .task.done span {
+      text-decoration: line-through;
+      color: var(--mute)
+    }
+
+    .task input[type=date],
+    .task button {
+      font-size: 16px;
+      padding: 2px 8px
+    }
+
+    .mute {
+      color: var(--mute)
+    }
+
+    .cal {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 1px;
+      background: var(--line);
+      border: 1px solid var(--line);
+      margin-top: 12px
+    }
+
+    .cal>* {
+      background: var(--bg);
+      border: 0;
+      border-radius: 0;
+      min-height: 72px;
+      text-align: left;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between
+    }
+
+    .cal>span {
+      min-height: 0;
+      color: var(--mute)
+    }
+
+    .cal button:hover {
+      background: #161616
+    }
+
+    .cal button.on {
+      background: var(--fg);
+      color: var(--bg)
+    }
+
+    .cal small {
+      font-size: 15px
+    }
+
+    .cal .today b {
+      text-decoration: underline
+    }
+
+    .notes {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 24px
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px
+    }
+
+    .list button {
+      text-align: left;
+      border-color: transparent
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 300px;
+      resize: vertical;
+      line-height: 1.6;
+      margin: 12px 0
+    }
+
+    select {
+      font: inherit;
+      color: #fff;
+      background: #000;
+      border: 1px solid var(--line);
+      padding: 6px;
+      max-width: 100%
+    }
+
+    #clock {
+      font-size: clamp(72px, 18vw, 180px);
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums
+    }
+
+    @media(max-width:700px) {
+      body {
+        flex-direction: column
+      }
+
+      nav {
+        width: auto;
+        flex-direction: row;
+        padding: 8px;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        overflow-x: auto
+      }
+
+      nav b {
+        display: none
+      }
+
+      main {
+        min-height: 0
+      }
+
+      .notes {
+        grid-template-columns: 1fr
+      }
+
+      .cal small {
+        font-size: 13px
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <nav><b>Noir</b></nav>
+  <main id="m"></main>
+  <script>
+    const $ = (t, p = {}, ...k) => { const e = document.createElement(t); Object.assign(e, p); e.append(...k.filter(x => x !== null)); return e };
+    const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const today = () => iso(new Date());
+    const long = s => new Date(s + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    let S = {
+      tasks: [], notes: [
+        { id: 1, title: 'Start here', body: 'Connect a note to another with the menu below it.' },
+        { id: 2, title: 'Ideas', body: 'Loose thoughts go here. ' },
+        { id: 3, title: 'Projects', body: 'What I am building.' }]
+    };
+    try { const x = JSON.parse(localStorage.getItem('noir')); if (x && x.tasks && x.notes) S = x } catch (e) { }
+    const save = () => { try { localStorage.setItem('noir', JSON.stringify(S)) } catch (e) { } };
+    let view = 'Day', sel = today(), month = sel.slice(0, 7), note = S.notes[0]?.id;
+    const m = document.getElementById('m'), nav = document.querySelector('nav');
+    ['Day', 'Calendar', 'Notes', 'Focus'].forEach(v => nav.append($('button', { textContent: v, onclick: () => { view = v; if (v === 'Day') sel = today(); draw() } })));
+    const change = () => { save(); draw() };
+
+    function taskRow(t) {
+      const c = $('input', { type: 'checkbox', checked: !!t.done, onchange: () => { t.done = c.checked ? (sel < today() ? sel : today()) : null; change() } });
+      c.setAttribute('aria-label', 'Done: ' + t.text);
+      const d = $('input', { type: 'date', value: t.done || t.day, title: t.done ? 'Completed on' : 'Planned for', onchange: () => { if (!d.value) return; t[t.done ? 'done' : 'day'] = d.value; change() } });
+      return $('div', { className: 'task' + (t.done ? ' done' : '') }, c, $('span', { className: 'grow', textContent: t.text }), d, $('button', { textContent: 'Delete', onclick: () => { S.tasks = S.tasks.filter(x => x !== t); change() } }));
+    }
+    function dayLists() {
+      const open = S.tasks.filter(t => !t.done && (t.day === sel || (sel === today() && t.day < sel)));
+      const done = S.tasks.filter(t => t.done === sel);
+      const i = $('input', { className: 'grow', placeholder: 'Add a task for this day' });
+      const add = () => { if (!i.value.trim()) return; S.tasks.push({ id: Date.now(), text: i.value.trim(), day: sel, done: null }); change(); m.querySelector('input.grow').focus() };
+      i.onkeydown = e => { if (e.key === 'Enter') add() };
+      return [$('div', { className: 'row' }, i, $('button', { textContent: 'Add task', onclick: add })),
+      $('h2', { textContent: 'To do (' + open.length + ')' }), ...(open.length ? open.map(taskRow) : [$('p', { className: 'mute', textContent: 'Nothing waiting on this day.' })]),
+      $('h2', { textContent: 'Done (' + done.length + ')' }), ...(done.length ? done.map(taskRow) : [$('p', { className: 'mute', textContent: 'No tasks completed on this day.' })])];
+    }
+    function calendar() {
+      const [y, mo] = month.split('-').map(Number), first = new Date(y, mo - 1, 1);
+      const move = n => { month = iso(new Date(y, mo - 1 + n, 1)).slice(0, 7); draw() };
+      const g = $('div', { className: 'cal' }, ...['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => $('span', { textContent: d })));
+      for (let i = 0; i < (first.getDay() + 6) % 7; i++)g.append($('div'));
+      for (let d = 1; d <= new Date(y, mo, 0).getDate(); d++) {
+        const k = month + '-' + String(d).padStart(2, '0'), n = S.tasks.filter(t => t.done === k).length, o = S.tasks.filter(t => t.day === k && t.done !== k).length;
+        g.append($('button', { className: (k === sel ? 'on ' : '') + (k === today() ? 'today' : ''), onclick: () => { sel = k; draw() } }, $('b', { textContent: d }), $('small', { textContent: (n ? n + ' done ' : '') + (o ? o + ' not done' : '') })));
+      }
+      const done = S.tasks.filter(t => t.done === sel), missed = S.tasks.filter(t => t.day === sel && t.done !== sel);
+      const part = (title, list, cls) => [$('h2', { textContent: title + ' (' + list.length + ')' }), ...(list.length ? list.map(t => $('div', { className: 'task ' + cls }, $('span', { className: 'grow', textContent: t.text }), t.done && t.done !== sel ? $('span', { className: 'mute', textContent: 'done later, ' + long(t.done) }) : null)) : [$('p', { className: 'mute', textContent: 'None.' })])];
+      return [$('h1', { textContent: first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) }), $('div', { className: 'row' }, $('button', { textContent: 'Previous', onclick: () => move(-1) }), $('button', { textContent: 'Next', onclick: () => move(1) })), g, $('h1', { textContent: long(sel), style: 'font-size:36px;margin:32px 0 0' }), ...part('Done', done, 'done'), ...part('Not done', missed, '')];
+    }
+    S.notes.forEach(n => { if (n.c) return; n.c = []; for (const x of n.body.matchAll(/\[\[([^\]]+)\]\]/g)) { const o = S.notes.find(y => y.title.toLowerCase() === x[1].trim().toLowerCase()); if (o && o !== n) n.c.push(o.id) } n.body = n.body.replace(/\[\[([^\]]+)\]\]/g, '$1') });
+    const joined = (a, b) => a.c.includes(b.id) || b.c.includes(a.id);
+    function notes() {
+      const n = S.notes.find(x => x.id === note);
+      const fresh = () => { const x = { id: Date.now(), title: 'Untitled', body: '', c: [] }; S.notes.push(x); note = x.id; change() };
+      const tabs = S.notes.map(x => $('button', { textContent: x.title, className: x.id === note ? 'on' : '', onclick: () => { note = x.id; draw() } }));
+      const list = $('div', { className: 'list' }, $('button', { textContent: 'New note', onclick: fresh }), ...tabs);
+      const pane = $('div');
+      if (n) {
+        const t = $('input', { value: n.title, style: 'width:100%;font-size:36px', oninput: () => { n.title = t.value.trim() || 'Untitled'; tabs[S.notes.indexOf(n)].textContent = n.title; save() } });
+        const b = $('textarea', { value: n.body, placeholder: 'Write here.', oninput: () => { n.body = b.value; save() } });
+        const linked = S.notes.filter(x => x !== n && joined(n, x)), rest = S.notes.filter(x => x !== n && !joined(n, x));
+        const pick = $('select', { onchange: () => { n.c.push(Number(pick.value)); change() } }, $('option', { value: '', textContent: 'Connect to a note…' }), ...rest.map(x => $('option', { value: String(x.id), textContent: x.title })));
+        const chips = linked.map(x => $('span', { className: 'row' }, $('button', { textContent: x.title, onclick: () => { note = x.id; draw() } }), $('button', { textContent: '×', title: 'Disconnect', onclick: () => { n.c = n.c.filter(i => i !== x.id); x.c = x.c.filter(i => i !== n.id); change() } })));
+        const del = $('button', { textContent: 'Delete note', onclick: () => { if (del.textContent === 'Delete note') { del.textContent = 'Click again to delete'; return } S.notes = S.notes.filter(x => x !== n); S.notes.forEach(x => x.c = x.c.filter(i => i !== n.id)); note = S.notes[0]?.id; change() } });
+        pane.append(t, b, $('div', { className: 'row' }, ...chips, rest.length ? pick : null), $('p', {}, del));
+      } else pane.append($('p', { className: 'mute', textContent: 'Create a note to get started.' }));
+      return [$('h1', { textContent: 'Notes' }), $('div', { className: 'notes' }, list, pane)];
+    }
+    let F = S.F || { task: '', len: 25, end: 0, left: 1500 };
+    const mmss = x => (x >= 3600 ? Math.floor(x / 3600) + ':' : '') + String(Math.floor(x / 60) % 60).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
+    const dur = m => (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + (m % 60 ? m % 60 + ' min' : '');
+    const secs = () => F.end ? Math.max(0, Math.ceil((F.end - Date.now()) / 1000)) : F.left;
+    const shown = () => mmss(F.up ? F.len * 60 - secs() : secs());
+    const reset = n => { F.len = n; F.end = 0; F.left = n * 60; S.F = F; change() };
+    setInterval(() => {
+      if (!F.end) return;
+      const c = document.getElementById('clock');
+      if (secs() > 0) { if (c) c.textContent = shown(); return }
+      const t = S.tasks.find(x => String(x.id) === F.task);
+      if (t) t.mins = (t.mins || 0) + F.len;
+      S.log = S.log || {}; S.log[today()] = (S.log[today()] || 0) + F.len;
+      F.end = 0; F.left = F.len * 60; S.F = F; save();
+      if (view === 'Focus') draw();
+    }, 500);
+    function focusView() {
+      const open = S.tasks.filter(t => !t.done && t.day <= today());
+      if (!open.some(t => String(t.id) === F.task)) F.task = '';
+      const pick = $('select', { onchange: () => { F.task = pick.value; S.F = F; change() } }, $('option', { value: '', textContent: 'No particular task' }), ...open.map(t => $('option', { value: String(t.id), textContent: t.text })));
+      pick.value = F.task; pick.setAttribute('aria-label', 'Task to focus on');
+      const cur = open.find(t => String(t.id) === F.task);
+      const spent = S.tasks.filter(t => t.mins);
+      return [$('h1', { textContent: 'Focus' }), pick,
+      $('div', { id: 'clock', textContent: shown() }),
+      $('div', { className: 'row' }, $('button', { textContent: F.end ? 'Pause' : 'Start', onclick: () => { if (F.end) { F.left = secs(); F.end = 0 } else F.end = Date.now() + F.left * 1000; S.F = F; change() } }), $('button', { textContent: 'Reset', onclick: () => reset(F.len) }),
+        $('button', { textContent: F.up ? 'Counting up' : 'Counting down', title: 'Switch direction', onclick: () => { F.up = !F.up; S.F = F; change() } }),
+        ...[25, 60, 120, 180, 240, 300].map(n => $('button', { textContent: dur(n).trim(), className: F.len === n ? 'on' : '', onclick: () => reset(n) })),
+        cur ? $('button', { textContent: 'Mark task done', onclick: () => { cur.done = today(); F.task = ''; change() } }) : null),
+      $('p', { textContent: 'Focused today: ' + (dur((S.log || {})[today()] || 0).trim() || '0 min') }),
+      $('h2', { textContent: 'Time spent per task' }),
+      ...(spent.length ? spent.map(t => $('div', { className: 'task' }, $('span', { className: 'grow', textContent: t.text }), $('span', { textContent: dur(t.mins).trim() }))) : [$('p', { className: 'mute', textContent: 'Finish a session with a task selected to see it here.' })])];
+    }
+    function draw() {
+      [...nav.querySelectorAll('button')].forEach(b => b.className = b.textContent === view ? 'on' : '');
+      m.replaceChildren(...(view === 'Day' ? [$('h1', { textContent: long(sel) }), ...dayLists()] : view === 'Calendar' ? calendar() : view === 'Notes' ? notes() : focusView()));
+    }
+    draw();
+  </script>
+</body>
+
+</html>
